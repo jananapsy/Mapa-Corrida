@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race map plaque</title>
+<style>
+:root{--navy:#12355b;--clay:#d9573f;--ink:#1b2430;--mute:#5b6673;--line:#d5dbe1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 0}.w{width:min(1200px,100% - 32px);margin:auto}
+header .w{display:flex;gap:16px;align-items:center;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:0}header p{margin:6px 0 0;color:#dbe5f0;max-width:62ch}
+h2{font-size:18px;margin:26px 0 8px}
+button,select,input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #b9c2cc;background:#fff;color:var(--ink);padding:8px 12px;width:100%}
+button{cursor:pointer;font-weight:600}button.go{background:var(--clay);border-color:var(--clay);color:#fff}#lang{width:auto;flex:none}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #4a90d9;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:36px;padding:24px 0}
+.pic{position:sticky;top:16px;align-self:start}
+#view{width:100%;height:min(66vh,640px);display:block;background:#e9edf1;border-radius:12px;touch-action:none;cursor:grab}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:16px}.pic{order:-1;position:static}#view{height:54vh;touch-action:pan-y}h1{font-size:26px}}
+#drop{display:block;border:2px dashed var(--clay);border-radius:12px;padding:22px 14px;text-align:center;font-weight:600;cursor:pointer;background:#fff6f3}
+#drop.on{background:#fde3dc}#drop input{display:block;margin-top:12px;font-weight:400;font-size:15px;background:#fff}#warn{background:#fff3cd;border-radius:8px;padding:10px 12px;margin:0 0 12px}
+#msg{min-height:24px;margin:10px 0 0;font-weight:600}#msg.bad{color:#b3261e}
+.f{display:block;margin:10px 0}.f>span{display:flex;justify-content:space-between;font-weight:600;font-size:15px}.f output{font-weight:400;color:var(--mute)}
+input[type=range]{padding:0;min-height:32px;accent-color:var(--clay)}input[type=color]{padding:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}[hidden]{display:none!important}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}.k{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}.k input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--clay)}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:0 10px}
+.acts{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:14px 0 6px}.note{color:var(--mute);font-size:14px;margin:6px 0}
+details{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}summary{font-weight:600;cursor:pointer;min-height:32px}
+textarea{width:100%;height:76px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid #b9c2cc;border-radius:8px;padding:8px;word-break:break-all}
+footer{padding:10px 0 32px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="w"><div><h1 data-t="title"></h1><p data-t="intro"></p></div><button id="lang" type="button"></button></div></header>
+<main class="w">
+<div>
+  <p id="warn" data-t="frame" hidden></p><label id="drop"><span data-t="drop"></span><input id="file" type="file"></label>
+  <p id="msg" role="status"></p>
+  <h2 data-t="texts"></h2>
+  <label class="f"><span data-t="name"></span><input id="name" maxlength="60"></label>
+  <div class="two"><label class="f"><span data-t="date"></span><input id="date" maxlength="24"></label>
+  <label class="f"><span data-t="dist"></span><input id="dist" maxlength="24"></label>
+  <label class="f"><span data-t="time"></span><input id="time" maxlength="24"></label>
+  <label class="f"><span data-t="font"></span><select id="font"><option value="Arial,Helvetica,sans-serif">Arial</option><option value="Verdana,DejaVu Sans,sans-serif">Verdana</option><option value="Georgia,serif">Georgia</option><option value="Trebuchet MS,sans-serif">Trebuchet</option></select></label></div>
+  <h2 data-t="base"></h2>
+  <label class="f"><span data-t="athlete"></span><input id="athlete" maxlength="40"></label>
+  <div class="three"><label class="f"><span data-t="bib"></span><input id="bib" maxlength="16"></label><label class="f"><span data-t="pace"></span><input id="pace" maxlength="16"></label><label class="f"><span data-t="gain"></span><input id="gain" maxlength="16"></label></div>
+  <label class="k"><input type="checkbox" id="prof" checked><span data-t="prof"></span></label>
+  <label class="k"><input type="checkbox" id="medal"><span data-t="medal"></span></label>
+  <label class="f" id="slotrow" hidden><span><b data-t="slot"></b><output id="o_slot"></output></span><input type="range" id="slot" min="20" max="60" value="40" step="1" data-u=" mm"></label>
+  <h2 data-t="colors"></h2>
+  <div class="four"><label class="f"><span data-t="cf"></span><input type="color" id="cFrame" value="#0a0a0a"></label><label class="f"><span data-t="cm"></span><input type="color" id="cMap" value="#ffffff"></label><label class="f"><span data-t="cr"></span><input type="color" id="cRoute" value="#f00a37"></label><label class="f"><span data-t="ct"></span><input type="color" id="cText" value="#f5e000"></label></div>
+  <p class="note" id="count"></p>
+  <h2 data-t="plaque"></h2>
+  <label class="f"><span data-t="printer"></span><select id="printer"><option value="A1">Bambu Lab A1</option><option value="A1M">Bambu Lab A1 mini</option><option value="P1S">Bambu Lab P1S</option><option value="X1C">Bambu Lab X1 Carbon</option><option value="other" data-t="pother"></option></select></label>
+  <label class="f"><span data-t="shape"></span><select id="shape"><option value="hex" data-t="hex"></option><option value="circle" data-t="circle"></option><option value="square" data-t="square"></option></select></label>
+  <label class="f"><span><b data-t="size"></b><output id="o_size"></output></span><input type="range" id="size" min="100" max="250" value="200" step="1" data-u=" mm"></label>
+  <label class="f"><span><b data-t="fw"></b><output id="o_fw"></output></span><input type="range" id="fw" min="8" max="24" value="14" step="0.5" data-u=" mm"></label>
+  <label class="f"><span><b data-t="letter"></b><output id="o_letter"></output></span><input type="range" id="letter" min="4" max="14" value="8" step="0.5" data-u=" mm"></label>
+  <label class="f"><span data-t="hang"></span><select id="hang"><option value="none" data-t="h0"></option><option value="nail" data-t="h1"></option><option value="mag" data-t="h2"></option><option value="stand" data-t="h3"></option></select></label>
+  <label class="f" id="magrow" hidden><span data-t="mag"></span><select id="mag"><option>6 x 2</option><option selected>8 x 2</option><option>8 x 3</option><option>10 x 2</option><option>10 x 3</option></select></label>
+  <p class="note" id="dims"></p>
+  <h2 data-t="map"></h2>
+  <label class="k"><input type="checkbox" id="ends" checked><span data-t="ends"></span></label>
+  <label class="f"><span data-t="km"></span><select id="km"><option value="0" data-t="k0"></option><option value="auto" data-t="ka" selected></option><option value="1">1 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="1.609344">1 mi</option><option value="8.04672">5 mi</option></select></label>
+  <label class="f"><span><b data-t="relief"></b><output id="o_relief"></output></span><input type="range" id="relief" min="1" max="30" value="10" step="0.5" data-u=" mm"></label>
+  <label class="f"><span><b data-t="line"></b><output id="o_line"></output></span><input type="range" id="line" min="1" max="5" value="2" step="0.1" data-u=" mm"></label>
+  <label class="f"><span><b data-t="margin"></b><output id="o_margin"></output></span><input type="range" id="margin" min="5" max="100" value="15" step="1" data-u="%"></label>
+  <label class="f"><span><b data-t="turn"></b><output id="o_turn"></output></span><input type="range" id="turn" min="-180" max="180" value="0" step="5" data-u="°"></label>
+</div>
+<div class="pic">
+  <canvas id="view" role="img" aria-label="3D"></canvas><p class="note" data-t="orbit"></p>
+  <div class="acts"><button class="go" id="mf" type="button" disabled data-t="get3mf"></button><button id="stl" type="button" disabled data-t="getstl"></button></div>
+  <button id="foot" type="button" data-t="getfoot" hidden></button><p class="note" data-t="how"></p>
+  <details><summary data-t="mw"></summary><p class="note" data-t="mwhelp"></p>
+    <button id="png" type="button" disabled data-t="save"></button><p class="note">route_code</p><textarea id="code" readonly aria-label="route_code"></textarea><button id="copy" type="button" data-t="copy"></button></details>
+</div>
+</main>
+<footer><div class="w"><p data-t="privacy"></p>
+<p>Elevation: Terrain Tiles (Mapzen / Linux Foundation, on AWS Open Data). Sources include ArcticDEM, Geoscience Australia, DGM Österreich, Canada CDEM, EU-DEM (Copernicus), ETOPO1 (NOAA), INEGI, LINZ, Kartverket, UK Environment Agency, and 3DEP, GMTED2010 and SRTM (USGS).</p></div></footer>
+<script>
+{
+const TXT={
+en:{title:'Race map plaque',intro:'Load the GPX of your race, adjust the plaque and download it ready to print.',drop:'Choose or drop your GPX file',texts:'Text',name:'Race name',date:'Date',dist:'Distance',time:'Time',font:'Font',colors:'Colors',cf:'Frame',cm:'Map',cr:'Route',ct:'Text',plaque:'Plaque',shape:'Shape',hex:'Hexagon',circle:'Circle',square:'Square',size:'Width',fw:'Frame width',letter:'Largest letter',map:'Map',relief:'Mountain height',line:'Route width',margin:'Space around the route',turn:'Rotate the map',orbit:'Drag to turn, scroll or pinch to zoom.',get3mf:'Download 3MF',getstl:'STL parts (.zip)',how:'The 3MF opens in Bambu Studio with your printer, your colors and one part per color (four at most).',printer:'Printer',pother:'Other (256 mm plate)',cut:' Reduced from {a} to {b} mm so it fits the plate{t}.',tower:', with room for the prime tower',plain:'Saved, but without the printer settings (no access to the Bambu profiles). Check the colors when you open it.',making:'Preparing the file…',mw:'Files for the MakerWorld model',mwhelp:'Upload the PNG in map_image and paste the code in route_code.',save:'Download height map PNG',copy:'Copy code',copied:'Copied',privacy:'Your GPX is read on this device and is not uploaded. Only the map squares around the route are requested from the elevation server, and the printer profiles from the public Bambu Studio code on GitHub.',start:'Load a GPX to begin.',load:'Getting the terrain…',ok:'Ready.',nogpx:'No route was found in this file. Is it a GPX?',net:'The GPX was read, but the terrain could not be fetched. Open this page in Chrome, Edge or Firefox, with internet.',frame:'You are seeing a preview, where files and internet may be blocked. Download the page and open it in Chrome, Edge or Firefox.',fail:'This file could not be opened. Copy it to your device and try again.',other_f:'This is not a GPX file. Export the activity as GPX (not FIT, TCX or ZIP).',short:'The route is too short to make a map.',nogl:'The 3D view does not work in this browser, but the downloads do.',other:'Português',dn:'My race',base:'Base under the map',athlete:'Runner name',bib:'Bib',pace:'Pace',gain:'Climb',prof:'Elevation profile',medal:'Slot for the medal ribbon',slot:'Slot width',hang:'Hang or stand',h0:'Nothing',h1:'Keyhole for a nail or screw',h2:'Holes for 4 magnets',h3:'Table stand (separate piece)',mag:'Magnet (diameter x thickness, mm)',ends:'Mark the start (circle) and finish (star)',km:'Distance marks',k0:'None',ka:'Automatic',getfoot:'Download table stand (STL)',used:'Colors used: {n} of 4',dims:'Full size: {w} × {h} mm.',bibw:'Bib'},
+pt:{title:'Placa com mapa de corrida',intro:'Carrega o GPX da tua corrida, ajusta a placa e descarrega-a pronta a imprimir.',drop:'Escolhe ou larga aqui o ficheiro GPX',texts:'Textos',name:'Nome da corrida',date:'Data',dist:'Distância',time:'Tempo',font:'Letra',colors:'Cores',cf:'Moldura',cm:'Mapa',cr:'Percurso',ct:'Texto',plaque:'Placa',shape:'Forma',hex:'Hexágono',circle:'Círculo',square:'Quadrado',size:'Largura',fw:'Largura da moldura',letter:'Letra maior',map:'Mapa',relief:'Altura das montanhas',line:'Largura do percurso',margin:'Espaço à volta do percurso',turn:'Rodar o mapa',orbit:'Arrasta para rodar, usa a roda do rato ou dois dedos para aproximar.',get3mf:'Descarregar 3MF',getstl:'Peças STL (.zip)',how:'O 3MF abre no Bambu Studio com a tua impressora, as tuas cores e uma parte por cor (no máximo quatro).',printer:'Impressora',pother:'Outra (mesa de 256 mm)',cut:' Reduzida de {a} para {b} mm para caber na mesa{t}.',tower:', com espaço para a torre de limpeza',plain:'Ficheiro guardado, mas sem os ajustes da impressora (não consegui aceder aos perfis da Bambu). Confirma as cores ao abrir.',making:'A preparar o ficheiro…',mw:'Ficheiros para o modelo do MakerWorld',mwhelp:'Carrega o PNG em map_image e cola o código em route_code.',save:'Descarregar PNG do relevo',copy:'Copiar código',copied:'Copiado',privacy:'O GPX é lido neste aparelho e não é enviado. Só são pedidos os quadrados do mapa à volta do percurso, ao servidor de relevo, e os perfis da impressora, ao código público do Bambu Studio no GitHub.',start:'Carrega um GPX para começar.',load:'A obter o relevo…',ok:'Pronto.',nogpx:'Não encontrei nenhum percurso neste ficheiro. É um GPX?',net:'O GPX foi lido, mas não consegui obter o relevo. Abre esta página no Chrome, Edge ou Firefox, com internet.',frame:'Estás a ver uma pré-visualização, onde os ficheiros e a internet podem estar bloqueados. Descarrega a página e abre-a no Chrome, Edge ou Firefox.',fail:'Não consegui abrir este ficheiro. Copia-o para o teu aparelho e tenta de novo.',other_f:'Este ficheiro não é GPX. Exporta a atividade em GPX (não FIT, TCX nem ZIP).',short:'O percurso é demasiado curto para fazer um mapa.',nogl:'A vista 3D não funciona neste navegador, mas os ficheiros podem ser descarregados.',other:'English',dn:'A minha corrida',base:'Base por baixo do mapa',athlete:'Nome do atleta',bib:'Dorsal',pace:'Ritmo',gain:'Subida',prof:'Perfil de altitude',medal:'Ranhura para a fita da medalha',slot:'Largura da ranhura',hang:'Pendurar ou pousar',h0:'Nada',h1:'Encaixe para prego ou parafuso',h2:'Furos para 4 ímanes',h3:'Pé de mesa (peça à parte)',mag:'Íman (diâmetro x espessura, mm)',ends:'Marcar a partida (círculo) e a meta (estrela)',km:'Marcas de distância',k0:'Nenhuma',ka:'Automático',getfoot:'Descarregar pé de mesa (STL)',used:'Cores usadas: {n} de 4',dims:'Medida total: {w} × {h} mm.',bibw:'Dorsal'}};
+const $=i=>document.getElementById(i);
+let lang=(navigator.language||'').startsWith('pt')?'pt':'en',race=null,res=null,job=0,state='start',parts=[],size=null,S=200,spot=null;
+const T=k=>TXT[lang][k];
+const say=(k,bad)=>{state=k;$('msg').textContent=T(k);$('msg').className=bad?'bad':''};
+const paint=()=>{document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));$('lang').textContent=T('other');document.title=T('title');$('msg').textContent=T(state);info()};
+const info=()=>{if(!size)return;const used=new Set(parts.map(p=>p.color.toLowerCase())).size,[w,h]=size.map(Math.round);$('count').textContent=T('used').replace('{n}',used);const want=num('size');$('dims').textContent=T('dims').replace('{w}',w).replace('{h}',h)+(want-S>.4?T('cut').replace('{a}',want).replace('{b}',Math.round(S)).replace('{t}',used>1?T('tower'):''):'')};
+const ABC='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',R=Math.PI/180,S3=Math.sqrt(3);
+const URLT='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+const num=i=>+$(i).value;
+
+// ---- GPX ----
+function read(text){
+  text=text.replace(/^[^<]+/,'');let d=new DOMParser().parseFromString(text,'application/xml');
+  if(d.getElementsByTagName('parsererror').length||!d.getElementsByTagNameNS('*','*').length)          // repair: drop extensions and prefixes
+    d=new DOMParser().parseFromString(text.replace(/<extensions[\s\S]*?<\/extensions>/g,'').replace(/<gpx[^>]*>/,'<gpx>').replace(/<(\/?)[\w-]+:/g,'<$1').replace(/&(?!\w+;|#)/g,'&amp;'),'application/xml');
+  let n=[...d.getElementsByTagNameNS('*','trkpt')];if(n.length<2)n=[...d.getElementsByTagNameNS('*','rtept')];
+  const p=n.map(e=>({lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),t:Date.parse(e.getElementsByTagNameNS('*','time')[0]?.textContent||''),e:parseFloat(e.getElementsByTagNameNS('*','ele')[0]?.textContent)})).filter(q=>isFinite(q.lat)&&isFinite(q.lon)&&Math.abs(q.lat)<85&&(q.lat||q.lon));
+  if(p.length<2)return null;
+  let m=0;p[0].d=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],h=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2;m+=12742000*Math.asin(Math.sqrt(h));b.d=m}
+  const ts=p.map(q=>q.t).filter(isFinite),name=(d.querySelector('trk > name')||d.getElementsByTagNameNS('*','name')[0])?.textContent.trim()||'';
+  return{p,m,name,t0:ts[0],sec:ts.length>1?Math.round((ts[ts.length-1]-ts[0])/1000):0};
+}
+// world coordinates 0..1 (web mercator)
+const wx=q=>(q.lon+180)/360,wy=q=>(1-Math.asinh(Math.tan(q.lat*R))/Math.PI)/2;
+
+// ---- Square window around the route; the route always fits the hexagon inside it ----
+function frame(margin,turn){
+  const c=Math.cos(turn*R),s=Math.sin(turn*R),w=race.p.map(q=>[wx(q),wy(q)]);
+  const r=w.map(([x,y])=>[x*c-y*s,x*s+y*c]);                       // rotated, y still points south
+  const xs=r.map(a=>a[0]),ys=r.map(a=>a[1]),lo=a=>a.reduce((m,v)=>v<m?v:m,1/0),hi=a=>a.reduce((m,v)=>v>m?v:m,-1/0);
+  const cx=(lo(xs)+hi(xs))/2,cy=(lo(ys)+hi(ys))/2;
+  let k=0;for(const[x,y]of r){const X=Math.abs(x-cx),Y=Math.abs(y-cy);k=Math.max(k,Y*2/S3,X+Y/S3)}
+  const rad=k*(1+margin/100);                                        // corner radius of the hexagon
+  return{cx,cy,rad,c,s,r,back:(x,y)=>[x*c+y*s,-x*s+y*c]};
+}
+
+// ---- Elevation ----
+const cache=new Map();
+function tile(z,x,y){
+  const n=2**z;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;
+  if(y<0||y>=n)return Promise.resolve(null);
+  if(!cache.has(k))cache.set(k,(async()=>{
+    const a=await fetch(URLT+k+'.png');if(!a.ok)throw Error(a.status);
+    const b=await createImageBitmap(await a.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);
+    const d=g.getImageData(0,0,256,256).data,h=new Float32Array(65536);
+    for(let i=0;i<65536;i++)h[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return h})().catch(e=>{cache.delete(k);throw e}));
+  return cache.get(k);
+}
+async function heights(f,n){
+  const z=Math.max(3,Math.min(14,Math.ceil(Math.log2(n/(2*f.rad*256))))),N=2**z*256,pts=[],need=new Map();
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const[x,y]=f.back(f.cx+(i/(n-1)*2-1)*f.rad,f.cy+(j/(n-1)*2-1)*f.rad);pts.push(x*N-.5,y*N-.5)}
+  const key=(a,b)=>Math.floor(a/256)+','+Math.floor(b/256);
+  for(let i=0;i<pts.length;i+=2){const a=Math.floor(pts[i]),b=Math.floor(pts[i+1]);for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]])need.set(key(a+u,b+v),0)}
+  await Promise.all([...need.keys()].map(async k=>{const[a,b]=k.split(',').map(Number);need.set(k,await tile(z,a,b))}));
+  const at=(a,b)=>{const t=need.get(key(a,b));return t?Math.max(0,t[(((b%256)+256)%256)*256+(((a%256)+256)%256)]):0};
+  const h=new Float32Array(n*n);
+  for(let i=0;i<n*n;i++){const x=pts[i*2],y=pts[i*2+1],a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
+    h[i]=(at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v}
+  // light smoothing: removes the one-metre steps of the source
+  const o=new Float32Array(n*n),q=(i,j)=>h[Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i))];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)o[j*n+i]=(4*q(i,j)+2*(q(i-1,j)+q(i+1,j)+q(i,j-1)+q(i,j+1))+q(i-1,j-1)+q(i+1,j-1)+q(i-1,j+1)+q(i+1,j+1))/16;
+  return o;
+}
+
+// ---- Route: simplify and encode ----
+function thin(p,e){const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const st=[[0,p.length-1]];
+  while(st.length){const[a,b]=st.pop(),[x0,y0]=p[a],dx=p[b][0]-x0,dy=p[b][1]-y0,L=dx*dx+dy*dy;let m=0,k=-1;
+    for(let i=a+1;i<b;i++){let t=L?((p[i][0]-x0)*dx+(p[i][1]-y0)*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p[i][0]-x0-t*dx,p[i][1]-y0-t*dy);if(d>m){m=d;k=i}}
+    if(m>e){keep[k]=1;st.push([a,k],[k,b])}}
+  return p.filter((_,i)=>keep[i])}
+const enc=v=>{const k=Math.max(0,Math.min(3843,Math.round(v*3843)));return ABC[Math.floor(k/62)]+ABC[k%62]};
+
+
+// ---- Terrain for the current race ----
+async function terrain(suggest){
+  if(!race)return;const me=++job;say('load');buttons(false);
+  try{
+    const n=300,f=frame(num('margin'),num('turn'));
+    if(f.rad<1e-7){say('short',1);return}
+    const h=await heights(f,n);if(me!==job)return;
+    let lo=1/0,hi=-1/0;for(const v of h){if(v<lo)lo=v;if(v>hi)hi=v}
+    const span=Math.max(1,hi-lo),g=new Float32Array(n*n);for(let i=0;i<n*n;i++)g[i]=(h[i]-lo)/span;
+    const uv=f.r.map(([x,y])=>[(x-f.cx)/f.rad/2+.5,.5-(y-f.cy)/f.rad/2]);let e=.0012,pts=thin(uv,e);while(pts.length>180){e*=1.25;pts=thin(uv,e)}
+    const metres=2*f.rad*40075016*Math.cos(race.p[0].lat*R),real=span/metres*170;
+    // heights along the run: from the GPX when it has them, otherwise from the terrain
+    const own=race.p.filter(q=>isFinite(q.e)).length>race.p.length*.9,N=220,al=[];let k=0,last=0;
+    const hs=race.p.map((q,i)=>{if(own)return last=isFinite(q.e)?q.e:last;const[u,v]=uv[i],x=Math.min(n-1.001,Math.max(0,u*(n-1))),y=Math.min(n-1.001,Math.max(0,(1-v)*(n-1))),a=Math.floor(x),b=Math.floor(y);return h[b*n+a]*(1-x+a)*(1-y+b)+h[b*n+a+1]*(x-a)*(1-y+b)+h[(b+1)*n+a]*(1-x+a)*(y-b)+h[(b+1)*n+a+1]*(x-a)*(y-b)});
+    for(let i=0;i<N;i++){const d=race.m*i/(N-1);while(k<race.p.length-2&&race.p[k+1].d<d)k++;const a=race.p[k],b=race.p[k+1],t=b.d>a.d?Math.min(1,(d-a.d)/(b.d-a.d)):0;al.push([hs[k]+(hs[k+1]-hs[k])*t,uv[k][0]+(uv[k+1][0]-uv[k][0])*t,uv[k][1]+(uv[k+1][1]-uv[k][1])*t])}
+    const sm=al.map((_,i)=>{let s=0,c=0;for(let j=-2;j<=2;j++)if(al[i+j]){s+=al[i+j][0];c++}return s/c});
+    let up=0,ref=sm[0];for(const v of sm){if(v-ref>3){up+=v-ref;ref=v}else if(v<ref)ref=v}
+    res={n,g,pts,al,sm,raw:race.p.map((q,i)=>[q.d,uv[i][0],uv[i][1]])};if(suggest)$('gain').value='+'+Math.round(up)+' m';
+    if(suggest){$('relief').value=Math.round(Math.max(2,Math.min(18,real*(real<2?4:real<6?2.5:1.5)))*2)/2;labels()}
+    $('code').value=pts.map(([x,y])=>enc(x)+enc(y)).join('');
+    model();say('ok');buttons(true);
+  }catch(err){if(me===job){console.error(err);say('net',1)}}
+}
+const buttons=on=>{for(const i of['mf','stl','png'])$(i).disabled=!on};
+
+// ---- Solid from a 2D field (inside where f>0): top z(x,y), flat bottom, closed walls ----
+function solid(nx,ny,f,X,Y,top,bot){
+  const V=[],F=[],at=new Map(),val=(i,j)=>{const v=f[j*nx+i];return Math.abs(v)<1e-5?1e-5:v};
+  const add=(k,x,y)=>{let q=at.get(k);if(q===undefined){q=V.length/3;V.push(x,y,top(x,y),x,y,bot);at.set(k,q)}return q};
+  const node=(i,j)=>add((j*nx+i)*4,X(i),Y(j));
+  const edge=(i,j,a,b)=>{if(b<j||(b===j&&a<i))[i,j,a,b]=[a,b,i,j];const p=val(i,j),q=val(a,b),t=Math.min(.97,Math.max(.03,p/(p-q)));
+    return add((j*nx+i)*4+(b===j?1:a===i?2:3),X(i)+(X(a)-X(i))*t,Y(j)+(Y(b)-Y(j))*t)};
+  const tri=(a,b,c)=>F.push(a,b,c,a+1,c+1,b+1),wall=(a,b)=>F.push(a,a+1,b+1,a,b+1,b);
+  const one=(p)=>{const s=p.map(([i,j])=>val(i,j)>0),k=s[0]+s[1]+s[2];if(!k)return;
+    if(k===3){tri(node(...p[0]),node(...p[1]),node(...p[2]));return}
+    const o=k===1?s.indexOf(true):s.indexOf(false),a=p[o],b=p[(o+1)%3],c=p[(o+2)%3],ab=edge(...a,...b),ac=edge(...a,...c);
+    if(k===1){tri(node(...a),ab,ac);wall(ab,ac)}else{const B=node(...b),C=node(...c);tri(ab,B,C);tri(ab,C,ac);wall(ac,ab)}};
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    if(f[j*nx+i]<=-9&&f[j*nx+i+1]<=-9&&f[(j+1)*nx+i]<=-9&&f[(j+1)*nx+i+1]<=-9)continue;
+    one([[i,j],[i+1,j],[i+1,j+1]]);one([[i,j],[i+1,j+1],[i,j+1]])}
+  return{V:new Float32Array(V),F:new Uint32Array(F)};
+}
+// Flat shape with holes, between two heights. outer runs anticlockwise; holes are turned clockwise here
+function slab(outer,holes,z0,z1){
+  const P=[],loops=[outer,...holes.map(h=>[...h].reverse())].map(l=>l.map(q=>P.push(q)-1)),V=[],F=[];
+  for(const[x,y]of P)V.push(x,y,z1,x,y,z0);
+  const cr=(a,b,c)=>(P[b][0]-P[a][0])*(P[c][1]-P[a][1])-(P[b][1]-P[a][1])*(P[c][0]-P[a][0]);
+  let L=[...loops[0]];const rest=loops.slice(1).map(h=>{let m=0;h.forEach((q,i)=>{if(P[q][0]>P[h[m]][0])m=i});return[...h.slice(m),...h.slice(0,m)]}).sort((a,b)=>P[b[0]][0]-P[a[0]][0]);
+  rest.forEach((h,hi)=>{ // join each hole to the outline by a bridge that crosses nothing
+    const a=h[0],segs=[];for(const l of[L,...rest.slice(hi)])l.forEach((q,i)=>segs.push([q,l[(i+1)%l.length]]));
+    const same=(p,q)=>P[p][0]===P[q][0]&&P[p][1]===P[q][1],free=b=>segs.every(([c,d])=>same(c,a)||same(d,a)||same(c,b)||same(d,b)||!(cr(a,b,c)*cr(a,b,d)<=0&&cr(c,d,a)*cr(c,d,b)<=0));
+    const order=L.map((q,i)=>[Math.hypot(P[q][0]-P[a][0],P[q][1]-P[a][1]),i]).sort((x,y)=>x[0]-y[0]),hit=order.find(([,i])=>free(L[i]))||order[0],i=hit[1];
+    L=[...L.slice(0,i+1),...h,a,...L.slice(i)]});
+  let guard=0;while(L.length>2&&guard++<20000){let done=false;
+    for(let i=0;i<L.length;i++){const a=L[(i+L.length-1)%L.length],b=L[i],c=L[(i+1)%L.length];if(cr(a,b,c)<=1e-9)continue;
+      if(L.some(q=>q!==a&&q!==b&&q!==c&&!(P[q][0]===P[a][0]&&P[q][1]===P[a][1])&&!(P[q][0]===P[c][0]&&P[q][1]===P[c][1])&&cr(a,b,q)>=0&&cr(b,c,q)>=0&&cr(c,a,q)>=0))continue;
+      F.push(2*a,2*b,2*c,2*a+1,2*c+1,2*b+1);L.splice(i,1);done=true;break}
+    if(!done){const i=L.findIndex((b,i)=>Math.abs(cr(L[(i+L.length-1)%L.length],b,L[(i+1)%L.length]))<=1e-9);if(i<0)break;const a=L[(i+L.length-1)%L.length],b=L[i],c=L[(i+1)%L.length];if(a!==c)F.push(2*a,2*b,2*c,2*a+1,2*c+1,2*b+1);L.splice(i,1)}}
+  for(const l of loops)l.forEach((q,i)=>{const a=2*q,b=2*l[(i+1)%l.length];F.push(a,a+1,b+1,a,b+1,b)});
+  return{V:new Float32Array(V),F:new Uint32Array(F)};
+}
+const merge=m=>{const V=new Float32Array(m.reduce((s,x)=>s+x.V.length,0)),F=new Uint32Array(m.reduce((s,x)=>s+x.F.length,0));let v=0,f=0;for(const x of m){V.set(x.V,v);for(let i=0;i<x.F.length;i++)F[f+i]=x.F[i]+v/3;v+=x.V.length;f+=x.F.length}return{V,F}};
+const disc=(x,y,r,n=40)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i/n*2*Math.PI),y+r*Math.sin(i/n*2*Math.PI)]);
+const rbox=(x0,y0,x1,y1,r,only)=>[[x0+r,y0+r,180],[x1-r,y0+r,270],[x1-r,y1-r,0],[x0+r,y1-r,90]].flatMap(([x,y,a],k)=>only&&k>1?[[k===2?x1:x0,y1]]:Array.from({length:9},(_,i)=>[x+r*Math.cos((a+i*11.25)*R),y+r*Math.sin((a+i*11.25)*R)]));
+
+// ---- The plaque (millimetres, y up). Four groups, one per color ----
+const FH=4,FLOOR=1.2,RAISE=.8,PT=3;
+const PLATE={A1:[256,[]],A1M:[180,[]],P1S:[256,[[0,0,18,28]]],X1C:[256,[[0,0,18,28]]],other:[256,[]]},TOWER=44,EDGE=3;
+const under=(Ro)=>{const V=i=>$(i).value.trim(),k=Math.max(.7,Math.min(1.15,Ro/100)),a=V('athlete'),b=V('bib')||V('pace')||V('gain'),c=$('prof').checked&&!!res,d=$('medal').checked;return a||b||c||d?4*k+(a?11*k:0)+(b?8.5*k:0)+(c?21*k:0)+(d?10:0):0};
+// Where a plaque of outer radius Ro can go on the plate: [centre x, centre y of the shape, tower x, tower y], or null
+function place(Ro){
+  const sh=$('shape').value,[B,ex]=PLATE[$('printer').value],many=new Set(INPUT.map(i=>$(i).value.toLowerCase())).size>1,low=sh==='hex'?Ro*S3/2:Ro,u=under(Ro),w=2*Ro,h=2*low+u,W=sh==='square'?2*Ro:1.6*Ro;
+  if(w>B-2*EDGE||h>B-2*EDGE)return null;
+  const pts=[];for(let i=0;i<180;i++){const t=i*2*R;if(sh==='circle')pts.push([Ro*Math.cos(t),Ro*Math.sin(t)]);else{const p=sh==='hex'?[0,60,120,180,240,300].map(a=>[Ro*Math.cos(a*R),Ro*Math.sin(a*R)]):[[-Ro,-Ro],[Ro,-Ro],[Ro,Ro],[-Ro,Ro]],n=p.length,e=Math.floor(i*n/180),f=i*n/180-e,a=p[e],b=p[(e+1)%n];pts.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}}
+  if(u)for(let i=0;i<=40;i++){const f=i/40;pts.push([-W/2+W*f,-low-u],[-W/2,-low-u+(u+low*.4)*f],[W/2,-low-u+(u+low*.4)*f])}
+  const inS=(x,y)=>sh==='circle'?Math.hypot(x,y)<Ro:sh==='square'?Math.max(Math.abs(x),Math.abs(y))<Ro:Math.abs(y)<low&&Math.abs(x)+Math.abs(y)/S3<Ro,inB=(x,y)=>u&&Math.abs(x)<W/2&&y<-low*.6&&y>-low-u;
+  const hit=(q,cx,cy)=>pts.some(([x,y])=>x+cx>q[0]&&x+cx<q[2]&&y+cy>q[1]&&y+cy<q[3])||[[0,0],[1,0],[0,1],[1,1],[.5,.5]].some(([a,b])=>{const x=q[0]+(q[2]-q[0])*a-cx,y=q[1]+(q[3]-q[1])*b-cy;return inS(x,y)||inB(x,y)});
+  for(const cx of[B/2,B-EDGE-Ro])for(const cy of[B/2+u/2,EDGE+u+low,B-EDGE-low]){if(ex.some(q=>hit(q,cx,cy)))continue;if(!many)return[cx,cy,15,B-60];
+    for(const[tx,ty]of[[EDGE,B-EDGE-TOWER],[B-EDGE-TOWER,B-EDGE-TOWER],[EDGE,EDGE],[B-EDGE-TOWER,EDGE]]){const q=[tx,ty,tx+TOWER,ty+TOWER];if(!ex.some(e=>e[2]>tx&&e[3]>ty&&e[0]<tx+TOWER&&e[1]<ty+TOWER)&&!hit(q,cx,cy))return[cx,cy,tx+4,ty+4]}}
+  return null;
+}
+function fitPlate(){S=num('size');while(S>60&&!(spot=place(S/2)))S-=.5;spot??=[128,128,15,200]}
+const NAMES=['Frame','Map','Route','Text'],INPUT=['cFrame','cMap','cRoute','cText'];
+function model(){
+  fitPlate();const sh=$('shape').value,Ro=S/2,fw=num('fw'),Ri=sh==='hex'?Ro-fw*2/S3:Ro-fw,rel=num('relief'),G=[[],[],[],[]];
+  const low=sh==='hex'?Ro*S3/2:Ro,ring=n=>disc(0,0,Ro,n),outer=sh==='hex'?ring(6):sh==='circle'?ring(160):[[-Ro,-Ro],[Ro,-Ro],[Ro,Ro],[-Ro,Ro]];
+  // frame, in layers so that the pockets on the back print without supports
+  const hang=$('hang').value;let cuts=[];
+  if(hang==='nail'){const y=low*.5,key=(w,r)=>{const a=Math.asin(w/r),p=[];for(let i=0;i<=24;i++){const t=90*R+a+(2*Math.PI-2*a)*i/24;p.push([r*Math.cos(t),y+r*Math.sin(t)])}for(let i=0;i<=10;i++){const t=Math.PI*i/10;p.push([w*Math.cos(t),y+10+w*Math.sin(t)])}return p};
+    const wide=[];for(let i=0;i<=16;i++){const t=Math.PI+Math.PI*i/16;wide.push([4.8*Math.cos(t),y+4.8*Math.sin(t)])}for(let i=0;i<=16;i++){const t=Math.PI*i/16;wide.push([4.8*Math.cos(t),y+10+4.8*Math.sin(t)])}
+    cuts=[[1.2,[key(2.4,4.8)]],[3.2,[wide]]]}
+  if(hang==='mag'){const[d,t]=$('mag').value.split(' x ').map(Number);cuts=[[t+.2,[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>disc(a*Ro*.5,b*low*.5,d/2+.15))]]}
+  let z=0;for(const[t,h]of cuts){G[0].push(slab(outer,h,z,t));z=t}G[0].push(slab(outer,[],z,FH));
+  const inside=(x,y)=>{x=Math.abs(x);y=Math.abs(y);return sh==='circle'?Ri-Math.hypot(x,y):sh==='square'?Ri-Math.max(x,y):Math.min(Ri*S3/2-y,(Ri-x-y/S3)*S3/2)};
+  const hz=(x,y)=>{let h=.0;if(res){const n=res.n,u=Math.min(n-1.001,Math.max(0,(x/Ri+1)/2*(n-1))),v=Math.min(n-1.001,Math.max(0,(1-y/Ri)/2*(n-1))),a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,g=res.g,k=b*n+a;
+    h=(g[k]*(1-p)+g[k+1]*p)*(1-q)+(g[k+n]*(1-p)+g[k+n+1]*p)*q}return FH+FLOOR+rel*h};
+  { const s=2*Ri/250,n=254,X=i=>(i-(n-1)/2)*s,f=new Float32Array(n*n);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++)f[j*n+i]=Math.max(-9,inside(X(i),X(j)));
+    G[1].push(solid(n,n,f,X,X,hz,FH)) }
+  if(res){ // route: distance to the line, never outside the map
+    const s=Math.max(.3,2*Ri/480),n=Math.ceil(2*Ri/s)+3,X=i=>(i-(n-1)/2)*s,w=num('line')/2,mm=([u,v])=>[(u-.5)*2*Ri,(v-.5)*2*Ri],ix=v=>Math.max(0,Math.min(n-1,Math.round(v/s+(n-1)/2)));
+    const blank=()=>new Float32Array(n*n).fill(-9);
+    const area=(f,x0,y0,x1,y1,fn)=>{for(let j=ix(y0);j<=ix(y1);j++)for(let i=ix(x0);i<=ix(x1);i++){const d=Math.min(fn(X(i),X(j)),inside(X(i),X(j))-.3);if(d>f[j*n+i])f[j*n+i]=d}};
+    const f=blank(),P=res.pts.map(mm),g=w+2*s;
+    for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+      area(f,Math.min(a[0],b[0])-g,Math.min(a[1],b[1])-g,Math.max(a[0],b[0])+g,Math.max(a[1],b[1])+g,(x,y)=>{x-=a[0];y-=a[1];const t=L?Math.max(0,Math.min(1,(x*dx+y*dy)/L)):0;return w-Math.hypot(x-t*dx,y-t*dy)})}
+    G[2].push(solid(n,n,f,X,X,(x,y)=>hz(x,y)+RAISE,FH+.6));
+    const A=P[0],Z=P[P.length-1],big=Math.max(2.6,w*2.4),loop=Math.hypot(A[0]-Z[0],A[1]-Z[1])<big*2.2,marks=$('ends').checked;
+    if(marks){const m=blank(),r=big*1.35;
+      if(!loop)area(m,A[0]-big-2*s,A[1]-big-2*s,A[0]+big+2*s,A[1]+big+2*s,(x,y)=>big-Math.hypot(x-A[0],y-A[1]));
+      area(m,Z[0]-r-2*s,Z[1]-r-2*s,Z[0]+r+2*s,Z[1]+r+2*s,(x,y)=>{x-=Z[0];y-=Z[1];let a=Math.atan2(x,y),q=Math.PI/5;a=Math.abs(((a%(2*q))+3*q)%(2*q)-q);const px=r*Math.cos(0),R2=r*.5,l=Math.hypot(x,y),ux=l*Math.cos(a),uy=l*Math.sin(a),ex=R2*Math.cos(q)-px,ey=R2*Math.sin(q);return(ex*uy-ey*(ux-px))/Math.hypot(ex,ey)});
+      G[3].push(solid(n,n,m,X,X,(x,y)=>hz(x,y)+RAISE+.6,FH+.6))}
+    let step=$('km').value;const km=race.m/1000;if(step==='auto')step=km<=12?1:km<=30?2:km<=60?5:km<=150?10:25;step=+step;
+    if(step>0&&km/step<=60){const m=blank(),q=Math.max(1,w*.8);let i=1,any=false;
+      for(let d=step;d<km-step*.15;d+=step){while(i<res.raw.length-1&&res.raw[i][0]<d*1000)i++;const a=res.raw[i-1],b=res.raw[i],t=b[0]>a[0]?(d*1000-a[0])/(b[0]-a[0]):0,[x0,y0]=mm([a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);
+        if(marks&&(Math.hypot(x0-Z[0],y0-Z[1])<big*1.5||Math.hypot(x0-A[0],y0-A[1])<big*1.3))continue;any=true;area(m,x0-q-2*s,y0-q-2*s,x0+q+2*s,y0+q+2*s,(x,y)=>q-Math.hypot(x-x0,y-y0))}
+      if(any)G[0].push(solid(n,n,m,X,X,(x,y)=>hz(x,y)+RAISE+.5,FH+.6))}
+  }
+  // ---- base under the map: names, numbers, profile, medal slot ----
+  const V=i=>$(i).value.trim(),who=V('athlete'),stats=[V('bib')&&T('bibw')+' '+V('bib'),V('pace'),V('gain')].filter(Boolean).join('  ·  '),prof=$('prof').checked&&!!res,medal=$('medal').checked;
+  const W=sh==='square'?2*Ro:1.6*Ro,k=Math.max(.7,Math.min(1.15,Ro/100));let y=-low-4*k,whoY,stY;
+  if(who){whoY=y-4*k;y-=11*k}if(stats){stY=y-2.7*k;y-=8.5*k}
+  if(prof){const H=17*k,y0=y-H,lo=Math.min(...res.sm),hi=Math.max(...res.sm),sp=Math.max(hi-lo,30),x0=-W*.44,n=res.sm.length;
+    G[2].push(slab([[x0,y0],[-x0,y0],...res.sm.map((v,i)=>[x0+i/(n-1)*-2*x0,y0+1.6+(v-lo)/sp*(H-1.6)]).reverse()],[],PT,PT+1));y=y0-4*k}
+  let hole=[];if(medal){const a=Math.min(num('slot'),W-16)/2;hole=[rbox(-a,y-5,a,y,2.4)];y-=10}
+  const any=who||stats||prof||medal,bottom=any?y:-low;
+  if(any){const top=sh==='hex'?-(Ro-W/2)*S3+1:sh==='circle'?-Math.sqrt(Ro*Ro-W*W/4)+1:-low+1;G[0].push(slab(rbox(-W/2,bottom,W/2,top,6,true),hole,0,PT))}
+  // ---- text: drawn on a canvas, then traced ----
+  const ink=(w,h,cy,z,paintText)=>{const s=Math.max(.17,Math.max(w,h)/1150),nx=Math.ceil(w/s)+3,ny=Math.ceil(h/s)+3,c=document.createElement('canvas');c.width=nx;c.height=ny;
+    const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.textAlign='center';x.textBaseline='alphabetic';const fam=$('font').value;
+    const fit=(t,room,max)=>{x.font='bold 100px '+fam;const cap=x.measureText('H').actualBoundingBoxAscent/100,q=x.measureText(t).width/100,px=Math.min(max/cap,room/q);x.font='bold '+px/s+'px '+fam;return px*cap/2/s};
+    const at=(t,a,dx,dy,room,max)=>{if(!t)return;x.save();x.translate(nx/2,ny/2+cy/s);x.rotate(a*R);const o=fit(t,room,max);x.fillText(t,dx/s,-dy/s+o);x.restore()};
+    const arc=(t,deg,up,r,room,max)=>{if(!t)return;const o=fit(t,room,max),q=r/s,wd=x.measureText(t).width;let p=0;for(const ch of t){const cw=x.measureText(ch).width,a=((p+cw/2)-wd/2)/q;x.save();x.translate(nx/2,ny/2+cy/s);x.rotate(deg*R+(up?a:-a));x.fillText(ch,0,(up?-q:q)+o);x.restore();p+=cw}};
+    paintText(at,arc);
+    const d=x.getImageData(0,0,nx,ny).data,f=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=d[((ny-1-j)*nx+i)*4+3];f[j*nx+i]=a?a/255-.5:-9}
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(f[k]===-9&&(f[k-1]>-9||f[k+1]>-9||f[k-nx]>-9||f[k+nx]>-9||f[k-nx-1]>-9||f[k+nx+1]>-9))f[k]=-.5}
+    const t=solid(nx,ny,f,i=>(i-(nx-1)/2)*s,j=>(j-(ny-1)/2)*s+cy,()=>z+RAISE,z);if(t.F.length)G[3].push(t)};
+  ink(2*Ro,2*Ro,0,FH,(at,arc)=>{const mid=sh==='hex'?(Ro+Ri)/2*S3/2:(Ro+Ri)/2,side=sh==='hex'?(Ro+Ri)/2:2*Ri,max=Math.min(num('letter'),fw*.62),N=V('name')||(res?'':T('dn')),D=V('date'),K=V('dist'),M=V('time');
+    if(sh==='hex'){at(N,0,0,mid,side*.94,max);at(K,0,0,-mid,side*.86,max);at(D,60,0,-mid,side*.86,max);at(M,-60,0,-mid,side*.86,max)}
+    else if(sh==='square'){at(N,0,0,mid,side*.95,max);at(K,0,0,-mid,side*.3,max);at(D,0,-side*.34,-mid,side*.3,max);at(M,0,side*.34,-mid,side*.3,max)}
+    else{arc(N,0,1,mid,mid*2.4,max);arc(K,0,0,mid,mid*.8,max);arc(D,55,0,mid,mid*.8,max);arc(M,-55,0,mid,mid*.8,max)}});
+  if(who||stats){const a=-low,b=y,cy=(a+b)/2;ink(W,a-b,cy,PT,at=>{at(who,0,0,whoY,W*.9,7*k);at(stats,0,0,stY,W*.9,4.8*k)})}
+  // one part per color, centred on the plate
+  const off=(bottom*-1-low)/2;size=[2*Ro,low-bottom];
+  parts=G.map((g,i)=>({id:i,color:$(INPUT[i]).value,...merge(g)})).filter(p=>p.F.length);for(const p of parts)for(let i=1;i<p.V.length;i+=3)p.V[i]+=off;
+  $('foot').hidden=hang!=='stand';$('magrow').hidden=hang!=='mag';$('slotrow').hidden=!medal;info();show();
+}
+// Table stand: a wedge with a groove that leans the plaque back 12 degrees
+function stand(){
+  const base=size[1]>S*($('shape').value==='hex'?S3/2:1)+1,t=(base?PT:FH)+.5,tg=Math.tan(12*R),g1=12,g2=g1+t/Math.cos(12*R),back=Math.max(34,size[1]/2*Math.sin(12*R)+20),D=g2+back,Z=6,w=Math.max(50,Math.min(120,S*.45));
+  const p=[[0,0],[D,0],[D,4],[g2+22*tg+5,Z+22],[g2+22*tg,Z+22],[g2,Z],[g1,Z],[g1+3*tg,Z+3],[g1-5,Z+3],[0,4]],m=slab(p,[],0,w),V=m.V;
+  for(let i=0;i<V.length;i+=3){const[y,z,x]=[V[i],V[i+1],V[i+2]];V[i]=x;V[i+1]=y;V[i+2]=z}return m;
+}
+
+// ---- 3D view ----
+const cv=$('view'),gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});let prog,buf=[],yaw=-.35,tilt=.75,zoom=1;
+if(gl){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec3 p;uniform mat3 m;uniform vec2 k;out vec3 q;void main(){q=m*p;gl_Position=vec4(q.x*k.x,q.y*k.y,-q.z*.002,1.);}'));
+  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;in vec3 q;uniform vec3 c;out vec4 o;void main(){vec3 n=normalize(cross(dFdx(q),dFdy(q)));float l=max(0.,dot(n,normalize(vec3(-.55,.6,.62))));o=vec4(c*(.38+.72*l),1.);}'));
+  gl.bindAttribLocation(prog,0,'p');gl.linkProgram(prog);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.enableVertexAttribArray(0);
+}
+function show(){
+  if(!gl)return;for(const b of buf){gl.deleteBuffer(b.v);gl.deleteBuffer(b.i)}
+  buf=parts.map(p=>{const v=gl.createBuffer(),i=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,p.V,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,p.F,gl.STATIC_DRAW);return{v,i,n:p.F.length,p}});render();
+}
+function render(){
+  if(!gl)return;const d=Math.min(2,devicePixelRatio||1),W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  gl.viewport(0,0,W,H);gl.clearColor(.914,.929,.945,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(tilt),s=Math.sin(tilt),k=zoom*1.8*Math.min(W/Math.max(size?.[0]||200,1),H/Math.max(size?.[1]||200,1));
+  gl.uniformMatrix3fv(gl.getUniformLocation(prog,'m'),false,[a,b*c,b*s,-b,a*c,a*s,0,s,-c].map((v,i)=>i%3===2?-v:v));gl.uniform2f(gl.getUniformLocation(prog,'k'),k/W,k/H);
+  for(const o of buf){const h=o.p.color;gl.uniform3f(gl.getUniformLocation(prog,'c'),...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));gl.bindBuffer(gl.ARRAY_BUFFER,o.v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.i);gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_INT,0)}
+}
+const pt=new Map();let gap=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
+cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;if(pt.size===1){yaw+=(e.clientX-o[0])*.008;tilt=Math.max(0,Math.min(1.5,tilt-(e.clientY-o[1])*.008))}
+  pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){const[a,b]=[...pt.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom=Math.max(.5,Math.min(8,zoom*g/gap));gap=g}render()});
+for(const e of['pointerup','pointercancel'])cv.addEventListener(e,v=>{pt.delete(v.pointerId);gap=0});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(8,zoom*Math.exp(-e.deltaY*.0012)));render()},{passive:false});
+new ResizeObserver(render).observe(cv);
+
+// ---- Files ----
+const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+async function zip(files){
+  const out=[],dir=[];let pos=0;
+  for(const[name,data]of files){const raw=typeof data==='string'?new TextEncoder().encode(data):data,nm=new TextEncoder().encode(name);let c=0xffffffff;for(const b of raw)c=CRC[(c^b)&255]^(c>>>8);c=(c^0xffffffff)>>>0;
+    let body=raw,m=0;if(self.CompressionStream)try{body=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());m=8}catch{body=raw}
+    const h=(sig,extra)=>{const b=new DataView(new ArrayBuffer(sig===0x04034b50?30:46));let o=0;const w=(v,n)=>{n===4?b.setUint32(o,v,true):b.setUint16(o,v,true);o+=n};w(sig,4);if(extra!==undefined)w(20,2);w(20,2);w(0x800,2);w(m,2);w(0,2);w(0x5c21,2);w(c,4);w(body.length,4);w(raw.length,4);w(nm.length,2);w(0,2);if(extra!==undefined){w(0,2);w(0,2);w(0,2);w(0,4);w(extra,4)}return new Uint8Array(b.buffer)};
+    out.push(h(0x04034b50),nm,body);dir.push(h(0x02014b50,pos),nm);pos+=30+nm.length+body.length}
+  const n=dir.reduce((s,d)=>s+d.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,n,true);e.setUint32(16,pos,true);
+  return new Blob([...out,...dir,new Uint8Array(e.buffer)]);
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).replace(/[\x00-\x1f]/g,'');
+const lum=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return .3*v[0]+.59*v[1]+.11*v[2]},gapc=(a,b)=>Math.hypot(...[1,3,5].map(i=>(parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16))/255))/S3;
+const HEAD='<?xml version="1.0" encoding="UTF-8"?>\n';
+function meshes(x,extra){parts.forEach((p,k)=>{x.push('<object id="'+(k+1+extra.o)+'" name="'+NAMES[p.id]+'" type="model"'+extra.a(p)+'><mesh><vertices>\n');
+  const v=p.V,f=p.F;let s='';for(let i=0;i<v.length;i+=3){s+='<vertex x="'+v[i].toFixed(4)+'" y="'+v[i+1].toFixed(4)+'" z="'+v[i+2].toFixed(4)+'"/>\n';if(s.length>1e5){x.push(s);s=''}}x.push(s,'</vertices><triangles>\n');s='';
+  for(let i=0;i<f.length;i+=3){s+='<triangle v1="'+f[i]+'" v2="'+f[i+1]+'" v3="'+f[i+2]+'"/>\n';if(s.length>1e5){x.push(s);s=''}}x.push(s,'</triangles></mesh></object>\n')})}
+const TYPES=HEAD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="config" ContentType="application/xml"/></Types>';
+const rels=t=>HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>'+(t?'<Relationship Target="/Metadata/plate_1.png" Id="rel-2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/>':'')+'</Relationships>';
+const at=()=>{const low=$('shape').value==='hex'?S/2*S3/2:S/2,off=(size[1]-low)-low;return[spot[0],spot[1]-off/2]}; // centre of the whole piece
+const move=()=>'transform="1 0 0 0 1 0 0 0 1 '+at().map(v=>v.toFixed(3)).join(' ')+' 0"';
+const title=()=>esc($('name').value.trim()||'Race map'),colors=()=>[...new Set(parts.map(p=>p.color.toUpperCase()))];
+
+// Standard 3MF, with the colors as materials: for other printers, or when the profiles cannot be read
+async function plain3mf(){
+  const cols=colors(),id=parts.length+2,x=[HEAD+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n<metadata name="Title">'+title()+'</metadata>\n<resources>\n<basematerials id="1">'+cols.map((c,i)=>'<base name="Color '+(i+1)+'" displaycolor="'+c+'FF"/>').join('')+'</basematerials>\n'];
+  meshes(x,{o:1,a:p=>' pid="1" pindex="'+cols.indexOf(p.color.toUpperCase())+'"'});
+  x.push('<object id="'+id+'" name="'+title()+'" type="model"><components>'+parts.map((_,k)=>'<component objectid="'+(k+2)+'"/>').join('')+'</components></object>\n</resources>\n<build><item objectid="'+id+'" '+move()+'/></build>\n</model>');
+  return zip([['[Content_Types].xml',TYPES],['_rels/.rels',rels(false)],['3D/3dmodel.model',new Uint8Array(await new Blob(x).arrayBuffer())]]);
+}
+// Official profiles, read from the public Bambu Studio repository and flattened like the program does
+const PROF='https://raw.githubusercontent.com/bambulab/BambuStudio/master/resources/profiles/BBL/',seen=new Map();
+async function profile(kind,name){
+  const k=kind+'/'+encodeURIComponent(name)+'.json';
+  if(!seen.has(k))seen.set(k,fetch(PROF+k).then(a=>{if(!a.ok)throw Error(a.status+' '+name);return a.json()}).catch(e=>{seen.delete(k);throw e}));
+  const d=await seen.get(k),up=await Promise.all([...(d.inherits?[d.inherits]:[]),...(d.include||[])].map(n=>profile(kind,n)));
+  return Object.assign({},...up,d);
+}
+const MACHINE={A1:['Bambu Lab A1 0.4 nozzle','0.20mm Standard @BBL A1','Bambu PLA Basic @BBL A1'],A1M:['Bambu Lab A1 mini 0.4 nozzle','0.20mm Standard @BBL A1M','Bambu PLA Basic @BBL A1M'],P1S:['Bambu Lab P1S 0.4 nozzle','0.20mm Standard @BBL X1C','Bambu PLA Basic @BBL P1S 0.4 nozzle'],X1C:['Bambu Lab X1 Carbon 0.4 nozzle','0.20mm Standard @BBL X1C','Bambu PLA Basic @BBL X1C']};
+const META=['type','name','inherits','from','setting_id','instantiation','description','include','filament_id','renamed_from','compatible_printers','compatible_prints','compatible_printers_condition','compatible_prints_condition','upward_compatible_machine','version','url','extruder_height_gap','extruder_clearance_radius','layer_time_smoothing','layer_time_smoothing_threshold','filament_contact_safe','filament_emission_safe','filament_ingredients_safe','filament_long_retractions_when_ec','filament_retraction_distances_when_ec'];
+async function project(){
+  const[mn,pn,fn]=MACHINE[$('printer').value],[m,p,f]=await Promise.all([profile('machine',mn),profile('process',pn),profile('filament',fn)]);
+  if(!m.machine_start_gcode||!f.nozzle_temperature)throw Error('profile');
+  const cols=colors(),n=cols.length,rep=v=>Array(n).fill(v),vc=(f.filament_extruder_variant||['Direct Drive Standard']).length,out={};
+  for(const q of[m,p])for(const k in q)if(!META.includes(k))out[k]=q[k];
+  for(const k in f){if(META.includes(k)||k.startsWith('filament_dev_'))continue;const v=f[k];if(!Array.isArray(v)){out[k]=v;continue}
+    if(v.length===1&&!['filament_extruder_variant'].includes(k)&&!(vc>1&&TWIN.has(k)))out[k]=rep(v[0]);else if(v.length===vc)out[k]=rep(v).flat();else if(v.length===1)out[k]=Array(n*vc).fill(v[0])}
+  Object.assign(out,{from:'project',name:'project_settings',version:'02.00.00.00',printer_settings_id:mn,print_settings_id:pn,filament_settings_id:rep(fn),filament_ids:rep(f.filament_id||''),print_compatible_printers:p.compatible_printers||[mn],
+    inherits_group:Array(n+2).fill(''),different_settings_to_system:Array(n+2).fill(''),filament_self_index:rep(0).flatMap((_,i)=>Array(vc).fill(String(i+1))),
+    filament_colour:cols,curr_bed_type:'Textured PEI Plate',wipe_tower_x:[spot[2].toFixed(1)],wipe_tower_y:[spot[3].toFixed(1)],
+    flush_volumes_vector:Array(2*n).fill('140'),flush_volumes_matrix:cols.flatMap(a=>cols.map(b=>a===b?'0':String(Math.round(130+Math.max(0,lum(b)-lum(a))*420+gapc(a,b)*130))))});
+  return out;
+}
+const TWIN=new Set(['filament_flow_ratio','filament_max_volumetric_speed','nozzle_temperature','nozzle_temperature_initial_layer','filament_ramming_volumetric_speed','filament_flush_volumetric_speed','filament_flush_temp','filament_retraction_length','filament_z_hop','filament_z_hop_types','filament_retraction_speed','filament_deretraction_speed','filament_retraction_minimum_travel','filament_retract_when_changing_layer','filament_wipe','filament_wipe_distance','filament_retract_before_wipe','filament_long_retractions_when_cut','filament_retraction_distances_when_cut','filament_adaptive_volumetric_speed','volumetric_speed_coefficients','slow_down_min_speed']);
+async function thumb(){if(!gl||!cv.width)return null;const c=document.createElement('canvas');c.width=c.height=512;const k=512/Math.min(cv.width,cv.height);c.getContext('2d').drawImage(cv,256-cv.width*k/2,256-cv.height*k/2,cv.width*k,cv.height*k);return new Uint8Array(await(await new Promise(ok=>c.toBlob(ok,'image/png'))).arrayBuffer())}
+// Bambu Studio project: printer, process, filament colors and one filament per part
+async function bambu3mf(){
+  const cfg=await project(),cols=colors(),id=parts.length+1,day=new Date().toISOString().slice(0,10),pic=await thumb(),md=(k,v)=>'<metadata key="'+k+'" value="'+v+'"/>';
+  const x=[HEAD+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n<metadata name="Application">BambuStudio-02.00.00.00</metadata>\n<metadata name="BambuStudio:3mfVersion">1</metadata>\n<metadata name="CreationDate">'+day+'</metadata>\n<metadata name="Title">'+title()+'</metadata>\n<resources>\n'];
+  meshes(x,{o:0,a:()=>''});
+  x.push('<object id="'+id+'" type="model"><components>'+parts.map((_,k)=>'<component objectid="'+(k+1)+'" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>').join('')+'</components></object>\n</resources>\n<build><item objectid="'+id+'" '+move()+' printable="1"/></build>\n</model>');
+  const ms=HEAD+'<config>\n<object id="'+id+'">'+md('name',title())+md('extruder',1)+'\n'+parts.map((p,k)=>'<part id="'+(k+1)+'" subtype="normal_part">'+md('name',NAMES[p.id])+md('matrix','1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1')+md('extruder',cols.indexOf(p.color.toUpperCase())+1)+'</part>\n').join('')+'</object>\n<plate>'+md('plater_id',1)+md('plater_name','')+md('locked','false')+(pic?md('thumbnail_file','Metadata/plate_1.png'):'')+'<model_instance>'+md('object_id',id)+md('instance_id',0)+md('identify_id',1)+'</model_instance></plate>\n</config>';
+  return zip([['[Content_Types].xml',TYPES],['_rels/.rels',rels(!!pic)],['3D/3dmodel.model',new Uint8Array(await new Blob(x).arrayBuffer())],['Metadata/model_settings.config',ms],['Metadata/project_settings.config',JSON.stringify(cfg,null,1)],...(pic?[['Metadata/plate_1.png',pic]]:[])]);
+}
+async function make3mf(){if($('printer').value==='other')return plain3mf();say('making');try{const b=await bambu3mf();say('ok');return b}catch(e){console.error(e);const b=await plain3mf();say('plain',1);return b}}
+function stl(p){const n=p.F.length/3,b=new DataView(new ArrayBuffer(84+n*50)),v=p.V,f=p.F;b.setUint32(80,n,true);
+  for(let t=0;t<n;t++){const o=84+t*50;for(let k=0;k<3;k++)for(let a=0;a<3;a++)b.setFloat32(o+12+k*12+a*4,v[f[t*3+k]*3+a],true)}return new Uint8Array(b.buffer)}
+const fname=()=>($('name').value.trim()||'race_map').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'race_map';
+const give=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+const busy=(i,fn)=>$(i).addEventListener('click',async()=>{$(i).disabled=true;try{await fn()}finally{$(i).disabled=!res}});
+busy('mf',async()=>give(await make3mf(),fname()+'.3mf'));
+busy('stl',async()=>give(await zip(parts.map((p,i)=>[(i+1)+'_'+NAMES[p.id].toLowerCase()+'.stl',stl(p)])),fname()+'_stl.zip'));
+$('foot').addEventListener('click',()=>give(new Blob([stl(stand())]),'stand.stl'));
+busy('png',()=>new Promise(ok=>{const{n,g}=res,c=document.createElement('canvas');c.width=c.height=n;const im=new ImageData(n,n);for(let i=0;i<n*n;i++){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=Math.round(g[i]*255);im.data[i*4+3]=255}c.getContext('2d').putImageData(im,0,0);c.toBlob(b=>{give(b,'race_map.png');ok()},'image/png')}));
+$('copy').addEventListener('click',async()=>{const t=$('code');try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}$('copy').textContent=T('copied');setTimeout(()=>$('copy').textContent=T('copy'),1500)});
+
+// ---- Controls ----
+const pad=v=>String(v).padStart(2,'0');
+function fill(){const d=isFinite(race.t0)?new Date(race.t0):null,s=race.sec,km=race.m/1000,mi=navigator.language==='en-US';$('name').value=race.name.slice(0,60);
+  $('date').value=d?pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear():'';$('dist').value=mi?(km/1.609344).toFixed(1)+' mi':km.toFixed(1)+' km';$('time').value=s>0?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):'';const q=s>0&&km>0?Math.round(s/(mi?km/1.609344:km)):0;$('pace').value=q?Math.floor(q/60)+':'+pad(q%60)+(mi?' /mi':' /km'):'';$('gain').value=''}
+async function load(f){if(!f)return;let t;try{t=await f.text()}catch(e){console.error(e);say('fail',1);return}
+  if(!/<gpx/i.test(t)){say('other_f',1);return}
+  const r=read(t);if(!r){say('nogpx',1);return}race=r;res=null;fill();model();terrain(true)}
+const labels=()=>document.querySelectorAll('input[type=range]').forEach(e=>$('o_'+e.id).textContent=e.value+e.dataset.u);
+let w1,w2;const later=()=>{clearTimeout(w1);w1=setTimeout(model,160)};
+for(const i of['name','date','dist','time','font','shape','size','printer','fw','letter','relief','line','athlete','bib','pace','gain','prof','medal','slot','hang','mag','ends','km'])$(i).addEventListener('input',()=>{labels();later()});
+for(const[i,k]of INPUT.map((c,i)=>[c,i]))$(i).addEventListener('input',()=>{for(const p of parts)if(p.id===k)p.color=$(i).value;info();render();later()});
+for(const i of['margin','turn'])$(i).addEventListener('input',()=>{labels();clearTimeout(w2);w2=setTimeout(()=>terrain(false),250)});
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+const dz=$('drop');for(const e of['dragover','drop','dragleave'])dz.addEventListener(e,v=>{v.preventDefault();dz.classList.toggle('on',e==='dragover');if(e==='drop')load(v.dataTransfer.files[0])});
+$('lang').addEventListener('click',()=>{lang=lang==='pt'?'en':'pt';paint()});
+labels();paint();model();let inner=true;try{inner=self!==top}catch{}$('warn').hidden=!inner&&/^(file|https?):$/.test(location.protocol);if(!gl)say('nogl',1);
+}
+</script>
+</body>
+</html>
